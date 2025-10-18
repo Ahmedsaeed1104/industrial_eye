@@ -29,7 +29,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (mounted) {
       Navigator.pushReplacementNamed(
         context,
-        seen ? Routes.home : Routes.onboardingTemp,
+        seen ? Routes.home : Routes.onboardingPager,
       );
     }
   }
@@ -50,7 +50,11 @@ class _SplashScreenState extends State<SplashScreen> {
             SizedBox(height: 16),
             Text(
               'Predictive Maintenance',
-              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900),
+              style: TextStyle(
+                fontSize: 30,
+                fontWeight: FontWeight.w900,
+                color: Colors.black,
+              ),
             ),
           ],
         ),

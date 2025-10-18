@@ -44,23 +44,23 @@ class OnboardingWarningScreen extends StatelessWidget {
             const Text(
               'We provide alerts when the system detects likely failures so you can act fast.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: Colors.black54),
+              style: TextStyle(fontSize: 16),
             ),
             const SizedBox(height: 32),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                TextButton(
-                  onPressed: () => Navigator.pushReplacementNamed(
-                    context,
-                    Routes.onboardingVibration,
-                  ),
-                  child: const Text('Back'),
-                ),
-                ElevatedButton(
-                  onPressed: () => _finish(context),
-                  child: const Text('Get Started'),
-                ),
+                // TextButton(
+                //   onPressed: () => Navigator.pushReplacementNamed(
+                //     context,
+                //     Routes.onboardingVibration,
+                //   ),
+                //   child: const Text('Back'),
+                // ),
+                // ElevatedButton(
+                //   onPressed: () => _finish(context),
+                //   child: const Text('Get Started'),
+                // ),
               ],
             ),
           ],

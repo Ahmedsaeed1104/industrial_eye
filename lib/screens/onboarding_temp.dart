@@ -37,26 +37,26 @@ class OnboardingTempScreen extends StatelessWidget {
             const Text(
               'We read machine temperature to detect overheating and patterns that lead to failure.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: Colors.black54),
+              style: TextStyle(fontSize: 16),
             ),
             const SizedBox(height: 32),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                TextButton(
-                  onPressed: () => Navigator.pushReplacementNamed(
-                    context,
-                    Routes.splashScreen,
-                  ),
-                  child: const Text('Back'),
-                ),
-                ElevatedButton(
-                  onPressed: () => Navigator.pushReplacementNamed(
-                    context,
-                    Routes.onboardingSound,
-                  ),
-                  child: const Text('Next'),
-                ),
+                // TextButton(
+                //   onPressed: () => Navigator.pushReplacementNamed(
+                //     context,
+                //     Routes.splashScreen,
+                //   ),
+                //   child: const Text('Back'),
+                // ),
+                // ElevatedButton(
+                //   onPressed: () => Navigator.pushReplacementNamed(
+                //     context,
+                //     Routes.onboardingSound,
+                //   ),
+                //   child: const Text('Next'),
+                // ),
               ],
             ),
           ],

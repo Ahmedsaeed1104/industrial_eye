@@ -8,7 +8,17 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Home')),
+      appBar: AppBar(
+        title: const Text('Home'),
+        actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.pushReplacementNamed(context, Routes.settingsScreen);
+            },
+            icon: Icon(Icons.settings),
+          ),
+        ],
+      ),
       body: const Center(child: Text('main app screen goes here')),
     );
   }

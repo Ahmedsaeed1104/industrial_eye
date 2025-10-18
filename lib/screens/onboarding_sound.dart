@@ -37,26 +37,26 @@ class OnboardingSoundScreen extends StatelessWidget {
             const Text(
               'We capture machine sound to find abnormal acoustic signatures before problems grow.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: Colors.black54),
+              style: TextStyle(fontSize: 16),
             ),
             const SizedBox(height: 32),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                TextButton(
-                  onPressed: () => Navigator.pushReplacementNamed(
-                    context,
-                    Routes.onboardingTemp,
-                  ),
-                  child: const Text('Back'),
-                ),
-                ElevatedButton(
-                  onPressed: () => Navigator.pushReplacementNamed(
-                    context,
-                    Routes.onboardingVibration,
-                  ),
-                  child: const Text('Next'),
-                ),
+                // TextButton(
+                //   onPressed: () => Navigator.pushReplacementNamed(
+                //     context,
+                //     Routes.onboardingTemp,
+                //   ),
+                //   child: const Text('Back'),
+                // ),
+                // ElevatedButton(
+                //   onPressed: () => Navigator.pushReplacementNamed(
+                //     context,
+                //     Routes.onboardingVibration,
+                //   ),
+                //   child: const Text('Next'),
+                // ),
               ],
             ),
           ],

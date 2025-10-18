@@ -37,26 +37,26 @@ class OnboardingVibrationScreen extends StatelessWidget {
             const Text(
               'We measure vibration to spot imbalance, wear, and other mechanical issues early.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16, color: Colors.black54),
+              style: TextStyle(fontSize: 16),
             ),
             const SizedBox(height: 32),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                TextButton(
-                  onPressed: () => Navigator.pushReplacementNamed(
-                    context,
-                    Routes.onboardingSound,
-                  ),
-                  child: const Text('Back'),
-                ),
-                ElevatedButton(
-                  onPressed: () => Navigator.pushReplacementNamed(
-                    context,
-                    Routes.onboardingWarning,
-                  ),
-                  child: const Text('Next'),
-                ),
+                // TextButton(
+                //   onPressed: () => Navigator.pushReplacementNamed(
+                //     context,
+                //     Routes.onboardingSound,
+                //   ),
+                //   child: const Text('Back'),
+                // ),
+                // ElevatedButton(
+                //   onPressed: () => Navigator.pushReplacementNamed(
+                //     context,
+                //     Routes.onboardingWarning,
+                //   ),
+                //   child: const Text('Next'),
+                // ),
               ],
             ),
           ],
