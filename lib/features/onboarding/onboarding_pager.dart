@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_sound.dart';
+import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_temp.dart';
+import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_vibration.dart';
+import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_warning.dart';
 import 'package:predective_maintenance_graduation_app/helpers/routes.dart';
-import 'package:predective_maintenance_graduation_app/screens/onboarding_sound.dart';
-import 'package:predective_maintenance_graduation_app/screens/onboarding_temp.dart';
-import 'package:predective_maintenance_graduation_app/screens/onboarding_vibration.dart';
-import 'package:predective_maintenance_graduation_app/screens/onboarding_warning.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smooth_page_indicator/smooth_page_indicator.dart';
 

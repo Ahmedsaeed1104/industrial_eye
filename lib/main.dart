@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:predective_maintenance_graduation_app/features/home/home_screen.dart';
+import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_pager.dart';
+import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_sound.dart';
+import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_temp.dart';
+import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_vibration.dart';
+import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_warning.dart';
+import 'package:predective_maintenance_graduation_app/features/settings/settings_screen.dart';
+import 'package:predective_maintenance_graduation_app/features/splash/splash_screen.dart';
 import 'package:predective_maintenance_graduation_app/helpers/routes.dart';
-import 'package:predective_maintenance_graduation_app/screens/home_screen.dart';
-import 'package:predective_maintenance_graduation_app/screens/onboarding_pager.dart';
-import 'package:predective_maintenance_graduation_app/screens/onboarding_sound.dart';
-import 'package:predective_maintenance_graduation_app/screens/onboarding_temp.dart';
-import 'package:predective_maintenance_graduation_app/screens/onboarding_vibration.dart';
-import 'package:predective_maintenance_graduation_app/screens/onboarding_warning.dart';
-import 'package:predective_maintenance_graduation_app/screens/settings_screen.dart';
-import 'package:predective_maintenance_graduation_app/screens/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

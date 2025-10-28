@@ -6,7 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../helpers/routes.dart';
+import '../../helpers/routes.dart';
 
 /// Simple ThemeService singleton. Use this to read/update theme and
 /// to listen to theme changes from main.dart.
