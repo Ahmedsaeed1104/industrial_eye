@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "318951295945",
+    "firebase_url": "https://graduation2-75f83-default-rtdb.firebaseio.com",
+    "project_id": "graduation2-75f83",
+    "storage_bucket": "graduation2-75f83.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:318951295945:android:f2d9a7225358cc1afc3618",
+        "android_client_info": {
+          "package_name": "com.example.predective_maintenance_graduation_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1r8MhMuqvLfHtkDnNP9hQeu_pfgJJXOI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
