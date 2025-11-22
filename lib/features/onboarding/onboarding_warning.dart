@@ -10,7 +10,8 @@ class OnboardingWarningScreen extends StatelessWidget {
   Future<void> _finish(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('seenOnboarding', true);
-    if (context.mounted) Navigator.pushReplacementNamed(context, Routes.home);
+    if (context.mounted)
+      Navigator.pushReplacementNamed(context, Routes.loginscreen);
   }
 
   @override
@@ -23,7 +24,7 @@ class OnboardingWarningScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () =>
-                Navigator.pushReplacementNamed(context, Routes.home),
+                Navigator.pushReplacementNamed(context, Routes.loginscreen),
             child: const Text('Skip'),
           ),
         ],

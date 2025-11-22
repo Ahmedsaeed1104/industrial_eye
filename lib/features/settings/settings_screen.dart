@@ -3,10 +3,11 @@
 // Reset Onboarding, and Logout button.
 // Also includes a small ThemeService to help main.dart apply theme changes live.
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../helpers/routes.dart';
+import '../../helpers/routes.dart';
 
 /// Simple ThemeService singleton. Use this to read/update theme and
 /// to listen to theme changes from main.dart.
@@ -113,20 +114,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     if (confirmed != true) return;
 
-    final prefs = await SharedPreferences.getInstance();
-    final seenOnboarding = prefs.getBool('seenOnboarding') ?? false;
+    try {
+      // 1️⃣ Log out from Firebase
+      await FirebaseAuth.instance.signOut();
 
-    // Clear stored preferences (auth tokens, etc.) but keep the onboarding flag
-    await prefs.clear();
-    await prefs.setBool('seenOnboarding', seenOnboarding);
+      // 2️⃣ Keep theme + onboarding preference, clear other data
+      final prefs = await SharedPreferences.getInstance();
+      final seenOnboarding = prefs.getBool('seenOnboarding') ?? false;
+      final isDark = prefs.getBool('isDarkMode') ?? false;
 
-    // Navigate to splash so app will decide next route (or to a login screen if you have one)
-    if (context.mounted) {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        Routes.splashScreen,
-        (route) => false,
-      );
+      await prefs.clear(); // clears everything
+      await prefs.setBool('seenOnboarding', seenOnboarding);
+      await prefs.setBool('isDarkMode', isDark); // restore theme setting
+
+      // 3️⃣ Update ThemeService so it applies immediately
+      ThemeService.instance.themeMode.value = isDark
+          ? ThemeMode.dark
+          : ThemeMode.light;
+
+      // 4️⃣ Navigate back to login screen
+      if (context.mounted) {
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          Routes.loginscreen,
+          (route) => false,
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Logout failed: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
     }
   }
 

@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lottie/lottie.dart';
 import 'package:predective_maintenance_graduation_app/helpers/routes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,7 +30,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (mounted) {
       Navigator.pushReplacementNamed(
         context,
-        seen ? Routes.home : Routes.onboardingPager,
+        seen ? Routes.loginscreen : Routes.onboardingPager,
       );
     }
   }
@@ -43,15 +44,15 @@ class _SplashScreenState extends State<SplashScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
-              width: 300,
-              height: 300,
+              width: 300.w,
+              height: 300.h,
               child: Lottie.asset('assets/gear.json', fit: BoxFit.contain),
             ),
             SizedBox(height: 16),
             Text(
               'Predictive Maintenance',
               style: TextStyle(
-                fontSize: 30,
+                fontSize: 30.sp,
                 fontWeight: FontWeight.w900,
                 color: Colors.black,
               ),
