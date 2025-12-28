@@ -17,10 +17,7 @@ import 'package:flutter/foundation.dart'
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
@@ -45,7 +42,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyC1r8MhMuqvLfHtkDnNP9hQeu_pfgJJXOI',
-    appId: '1:318951295945:android:f2d9a7225358cc1afc3618',
+    appId: '1:318951295945:android:4e592216a52cbd9efc3618',
     messagingSenderId: '318951295945',
     projectId: 'graduation2-75f83',
     databaseURL: 'https://graduation2-75f83-default-rtdb.firebaseio.com',
@@ -64,13 +61,13 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions windows = FirebaseOptions(
     apiKey: 'AIzaSyC6tyMTiIbeznYYfPAaEka2d_9IIe28tw4',
-    appId: '1:318951295945:web:88ee89c598866dacfc3618',
+    appId: '1:318951295945:web:c921fc17d281f4affc3618',
     messagingSenderId: '318951295945',
     projectId: 'graduation2-75f83',
     authDomain: 'graduation2-75f83.firebaseapp.com',
     databaseURL: 'https://graduation2-75f83-default-rtdb.firebaseio.com',
     storageBucket: 'graduation2-75f83.firebasestorage.app',
-    measurementId: 'G-HT5H1FB2WX',
+    measurementId: 'G-P06J320CSZ',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
@@ -81,6 +78,17 @@ class DefaultFirebaseOptions {
     databaseURL: 'https://graduation2-75f83-default-rtdb.firebaseio.com',
     storageBucket: 'graduation2-75f83.firebasestorage.app',
     iosBundleId: 'com.example.predectiveMaintenanceGraduationApp',
+  );
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyC6tyMTiIbeznYYfPAaEka2d_9IIe28tw4',
+    appId: '1:318951295945:web:88ee89c598866dacfc3618',
+    messagingSenderId: '318951295945',
+    projectId: 'graduation2-75f83',
+    authDomain: 'graduation2-75f83.firebaseapp.com',
+    databaseURL: 'https://graduation2-75f83-default-rtdb.firebaseio.com',
+    storageBucket: 'graduation2-75f83.firebasestorage.app',
+    measurementId: 'G-HT5H1FB2WX',
   );
 
 }

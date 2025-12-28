@@ -1,14 +1,17 @@
-// firebase_service.dart
 import 'dart:async';
 
 import 'package:firebase_database/firebase_database.dart';
+import 'package:flutter/material.dart';
+import 'package:industrial_eye/core/services/arduino_connection_monitor.dart';
 
 class FirebaseService {
   final DatabaseReference _dbRef = FirebaseDatabase.instance.ref().child(
     "sensorData",
   );
 
-  // المتغيرات الحالية
+  final ArduinoConnectionMonitor _connectionMonitor =
+      ArduinoConnectionMonitor();
+
   double lastTemperature = 33.0;
   double lastSound = 500.0;
   double lastVibration = 1.2;
@@ -16,9 +19,8 @@ class FirebaseService {
   List<double> temperatureHistory = [];
   List<double> soundHistory = [];
   List<double> vibrationHistory = [];
-  List<String> timestampHistory = []; // أضف هذه القائمة
+  List<String> timestampHistory = [];
 
-  // StreamControllers
   final StreamController<double> _temperatureController =
       StreamController<double>.broadcast();
   final StreamController<double> _soundController =
@@ -33,7 +35,10 @@ class FirebaseService {
   final StreamController<List<double>> _vibrationHistoryController =
       StreamController<List<double>>.broadcast();
 
-  // Getters للstreams
+  final StreamController<bool> _connectionErrorController =
+      StreamController<bool>.broadcast();
+  Stream<bool> get connectionErrorStream => _connectionErrorController.stream;
+
   Stream<double> get temperatureStream => _temperatureController.stream;
   Stream<double> get soundStream => _soundController.stream;
   Stream<double> get vibrationStream => _vibrationController.stream;
@@ -44,6 +49,8 @@ class FirebaseService {
   Stream<List<double>> get vibrationHistoryStream =>
       _vibrationHistoryController.stream;
 
+  ArduinoConnectionMonitor get connectionMonitor => _connectionMonitor;
+
   StreamSubscription? _dataSubscription;
   bool _isDisposed = false;
 
@@ -52,10 +59,7 @@ class FirebaseService {
   }
 
   void _initializeData() {
-    // استخدام بيانات افتراضية أولية
     _setDefaultData();
-
-    // ثم محاولة الاتصال بالإنترنت
     _setupRealtimeListeners();
   }
 
@@ -129,10 +133,8 @@ class FirebaseService {
       1.147,
     ];
 
-    // إنشاء timestamps افتراضية
     timestampHistory = _generateDefaultTimestamps();
 
-    // إرسال البيانات الافتراضية
     if (!_isDisposed) {
       _temperatureController.add(lastTemperature);
       _soundController.add(lastSound);
@@ -167,7 +169,7 @@ class FirebaseService {
               }
             },
             onError: (error) {
-              print('Firebase listen error: $error');
+              debugPrint('Firebase listen error: $error');
               if (!_isDisposed) {
                 Future.delayed(Duration(seconds: 5), () {
                   _setupRealtimeListeners();
@@ -176,7 +178,7 @@ class FirebaseService {
             },
           );
     } catch (e) {
-      print('Error setting up listeners: $e');
+      debugPrint('Error setting up listeners: $e');
       if (!_isDisposed) {
         Future.delayed(Duration(seconds: 5), () {
           _setupRealtimeListeners();
@@ -199,23 +201,24 @@ class FirebaseService {
           double.tryParse(data["vibration"]?.toString() ?? '1.2') ?? 1.2;
       final timestamp = data["timestamp"]?.toString() ?? _getCurrentTimestamp();
 
-      print(
+      debugPrint(
         'New data received - Temp: $temp, Sound: $sound, Vibration: $vibration, Time: $timestamp',
       );
 
-      // تحديث القيم الحالية
       lastTemperature = temp;
       lastSound = sound;
       lastVibration = vibration;
 
-      // إرسال البيانات عبر الstreams
       _temperatureController.add(temp);
       _soundController.add(sound);
       _vibrationController.add(vibration);
 
-      // تحديث الhistory مع الـ timestamp
       _updateHistory(temp, sound, vibration, timestamp);
     }
+  }
+
+  Future<bool> checkConnection() async {
+    return await _connectionMonitor.checkRealtimeConnection();
   }
 
   void _updateHistory(
@@ -226,31 +229,26 @@ class FirebaseService {
   ) {
     if (_isDisposed) return;
 
-    // تحديث temperature history
     temperatureHistory.add(temp);
     if (temperatureHistory.length > 20) {
       temperatureHistory.removeAt(0);
     }
 
-    // تحديث sound history
     soundHistory.add(sound);
     if (soundHistory.length > 20) {
       soundHistory.removeAt(0);
     }
 
-    // تحديث vibration history
     vibrationHistory.add(vibration);
     if (vibrationHistory.length > 20) {
       vibrationHistory.removeAt(0);
     }
 
-    // تحديث timestamp history
     timestampHistory.add(timestamp);
     if (timestampHistory.length > 20) {
       timestampHistory.removeAt(0);
     }
 
-    // إرسال التاريخ المحدث
     _temperatureHistoryController.add(List.from(temperatureHistory));
     _soundHistoryController.add(List.from(soundHistory));
     _vibrationHistoryController.add(List.from(vibrationHistory));
@@ -291,13 +289,11 @@ class FirebaseService {
           timestampHistory.add(timestamp);
         }
 
-        // تحديث القيم الأخيرة
         if (temperatureHistory.isNotEmpty && !_isDisposed) {
           lastTemperature = temperatureHistory.last;
           lastSound = soundHistory.last;
           lastVibration = vibrationHistory.last;
 
-          // إرسال البيانات المحدثة
           _temperatureController.add(lastTemperature);
           _soundController.add(lastSound);
           _vibrationController.add(lastVibration);
@@ -308,7 +304,7 @@ class FirebaseService {
         }
       }
     } catch (e) {
-      print('Error fetching initial data: $e');
+      debugPrint('Error fetching initial data: $e');
     }
   }
 
@@ -321,13 +317,26 @@ class FirebaseService {
     _isDisposed = true;
     _dataSubscription?.cancel();
 
-    if (!_temperatureController.isClosed) _temperatureController.close();
-    if (!_soundController.isClosed) _soundController.close();
-    if (!_vibrationController.isClosed) _vibrationController.close();
-    if (!_temperatureHistoryController.isClosed)
+    if (!_temperatureController.isClosed) {
+      _temperatureController.close();
+    }
+    if (!_soundController.isClosed) {
+      _soundController.close();
+    }
+    if (!_vibrationController.isClosed) {
+      _vibrationController.close();
+    }
+    if (!_temperatureHistoryController.isClosed) {
       _temperatureHistoryController.close();
-    if (!_soundHistoryController.isClosed) _soundHistoryController.close();
-    if (!_vibrationHistoryController.isClosed)
+    }
+    if (!_soundHistoryController.isClosed) {
+      _soundHistoryController.close();
+    }
+    if (!_vibrationHistoryController.isClosed) {
       _vibrationHistoryController.close();
+    }
+    if (!_connectionErrorController.isClosed) {
+      _connectionErrorController.close();
+    }
   }
 }

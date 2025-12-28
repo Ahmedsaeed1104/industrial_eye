@@ -1,11 +1,11 @@
-// realtime_screen.dart
 import 'dart:async' show Timer;
 
 import 'package:flutter/material.dart';
-import 'package:predective_maintenance_graduation_app/features/home/realtime/data/DataManager.dart';
-import 'package:predective_maintenance_graduation_app/features/home/realtime/widgets/SoundCard.dart';
-import 'package:predective_maintenance_graduation_app/features/home/realtime/widgets/TempCard.dart';
-import 'package:predective_maintenance_graduation_app/features/home/realtime/widgets/VibrationCard.dart';
+import 'package:industrial_eye/features/home/realtime/data/data_manager.dart';
+import 'package:industrial_eye/features/home/realtime/widgets/sound_card.dart';
+import 'package:industrial_eye/features/home/realtime/widgets/temp_card.dart';
+import 'package:industrial_eye/features/home/realtime/widgets/vibration_card.dart';
+import 'package:industrial_eye/core/services/arduino_connection_monitor.dart';
 
 class RealtimeScreen extends StatefulWidget {
   const RealtimeScreen({super.key});
@@ -16,29 +16,42 @@ class RealtimeScreen extends StatefulWidget {
 
 class _RealtimeScreenState extends State<RealtimeScreen> {
   late final DataManager dataManager;
+  final ArduinoConnectionMonitor _connectionMonitor =
+      ArduinoConnectionMonitor();
+  bool _hasConnectionError = false;
+  Timer? _dataTimer;
 
   @override
   void initState() {
     super.initState();
     dataManager = DataManager();
-    // جلب البيانات الأولية بدون انتظار
+
+    _hasConnectionError = _connectionMonitor.connectionError.value;
+
     _loadInitialData();
-    Timer.periodic(Duration(seconds: 1), (timer) {
-      // الكود اللي يتنفذ كل ثانية
-      print("Running in background while app is open");
+    _dataTimer = Timer.periodic(Duration(seconds: 2), (timer) {
       _loadInitialData();
     });
+
+    _connectionMonitor.connectionError.addListener(_onConnectionErrorChanged);
+  }
+
+  void _onConnectionErrorChanged() {
+    if (mounted) {
+      setState(() {
+        _hasConnectionError = _connectionMonitor.connectionError.value;
+      });
+    }
   }
 
   void _loadInitialData() async {
-    // نستخدم Future بدون await حتى لا نوقف الواجهة
     dataManager
         .getInitialData(historyCount: 10)
         .then((_) {
-          print('Initial data loaded successfully');
+          debugPrint('Initial data loaded successfully');
         })
         .catchError((error) {
-          print('Error loading initial data: $error');
+          debugPrint('Error loading initial data: $error');
         });
   }
 
@@ -65,13 +78,15 @@ class _RealtimeScreenState extends State<RealtimeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      // backgroundColor: Colors.grey.shade100,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            // Temperature Card
+            if (_hasConnectionError) _buildConnectionErrorBanner(isDark),
             StreamBuilder<double>(
               stream: dataManager.temperatureStream,
               initialData: 33.0,
@@ -80,7 +95,7 @@ class _RealtimeScreenState extends State<RealtimeScreen> {
                   stream: dataManager.temperatureHistoryStream,
                   initialData: _getDefaultTempHistory(),
                   builder: (context, historySnapshot) {
-                    return Tempcard(
+                    return TempCard(
                       title: "Temperature",
                       value: tempSnapshot.data!,
                       unit: "°C",
@@ -92,8 +107,6 @@ class _RealtimeScreenState extends State<RealtimeScreen> {
               },
             ),
             const SizedBox(height: 20),
-
-            // Sound Card
             StreamBuilder<double>(
               stream: dataManager.soundStream,
               initialData: 500.0,
@@ -102,7 +115,7 @@ class _RealtimeScreenState extends State<RealtimeScreen> {
                   stream: dataManager.soundHistoryStream,
                   initialData: _getDefaultSoundHistory(),
                   builder: (context, historySnapshot) {
-                    return Soundcard(
+                    return SoundCard(
                       title: "Sound Level",
                       value: soundSnapshot.data!,
                       unit: "dB",
@@ -114,8 +127,6 @@ class _RealtimeScreenState extends State<RealtimeScreen> {
               },
             ),
             const SizedBox(height: 20),
-
-            // Vibration Card
             StreamBuilder<double>(
               stream: dataManager.vibrationStream,
               initialData: 1.2,
@@ -124,7 +135,7 @@ class _RealtimeScreenState extends State<RealtimeScreen> {
                   stream: dataManager.vibrationHistoryStream,
                   initialData: _getDefaultVibrationHistory(),
                   builder: (context, historySnapshot) {
-                    return Vibrationcard(
+                    return VibrationCard(
                       title: "Vibration",
                       value: vibrationSnapshot.data!,
                       unit: "Hz",
@@ -137,6 +148,57 @@ class _RealtimeScreenState extends State<RealtimeScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildConnectionErrorBanner(bool isDark) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.red.shade50,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.red.shade300, width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.warning_amber_rounded,
+            color: Colors.red.shade700,
+            size: 28,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Connection Error',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.red.shade800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'No new data from Arduino. Checking every 2 seconds...',
+                  style: TextStyle(fontSize: 13, color: Colors.red.shade700),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.red.shade400),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -212,7 +274,10 @@ class _RealtimeScreenState extends State<RealtimeScreen> {
 
   @override
   void dispose() {
-    // التصحيح الصحيح هنا - استخدام دالة dispose في DataManager
+    _dataTimer?.cancel();
+    _connectionMonitor.connectionError.removeListener(
+      _onConnectionErrorChanged,
+    );
     dataManager.dispose();
     super.dispose();
   }

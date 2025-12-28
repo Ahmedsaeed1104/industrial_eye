@@ -1,4 +1,4 @@
-package com.example.predective_maintenance_graduation_app
+package com.example.industrial_eye
 
 import io.flutter.embedding.android.FlutterActivity
 

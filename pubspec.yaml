@@ -1,4 +1,4 @@
-name: predective_maintenance_graduation_app
+name: industrial_eye
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -45,11 +45,29 @@ dependencies:
   firebase_database: ^12.1.0
   syncfusion_flutter_gauges: ^31.2.10
   fl_chart: ^1.1.1
+  tflite_flutter: ^0.12.1
+  http: ^1.6.0
+  path_provider: ^2.1.5
+  flutter_launcher_icons: ^0.14.4
+  flutter_local_notifications: ^19.5.0
+  supabase_flutter: ^2.10.3
+  timezone: ^0.10.1
+  cached_network_image: ^3.4.1
+  provider: ^6.1.5+1
+  workmanager: ^0.9.0+3
+  background_fetch: ^1.5.0
+  cloud_firestore: ^6.1.0
+
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/motor.png"
+  min_sdk_android: 21
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
   # activated in the `analysis_options.yaml` file located at the root of your

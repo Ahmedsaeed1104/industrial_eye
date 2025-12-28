@@ -1,13 +1,12 @@
-// lib/features/auth/login.dart
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:predective_maintenance_graduation_app/auth/auth_service.dart';
-import 'package:predective_maintenance_graduation_app/helpers/routes.dart';
+import 'package:industrial_eye/core/helpers/routes.dart';
+import 'package:industrial_eye/features/auth/auth_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  const LoginScreen({super.key});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -20,12 +19,67 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _obscure = true;
   bool _isLoading = false;
+  bool _rememberMe = false;
+
+  static const String _rememberMeKey = 'remember_me';
+  static const String _savedEmailKey = 'saved_email';
+  static const String _savedPasswordKey = 'saved_password';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedCredentials();
+  }
 
   @override
   void dispose() {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadSavedCredentials() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final rememberMe = prefs.getBool(_rememberMeKey) ?? false;
+
+      if (rememberMe) {
+        final savedEmail = prefs.getString(_savedEmailKey);
+        final savedPassword = prefs.getString(_savedPasswordKey);
+
+        if (savedEmail != null && savedPassword != null) {
+          setState(() {
+            _rememberMe = true;
+            _emailCtrl.text = savedEmail;
+            _passwordCtrl.text = savedPassword;
+          });
+        }
+      } else {
+        setState(() {
+          _rememberMe = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading saved credentials: $e');
+    }
+  }
+
+  Future<void> _saveCredentials(String email, String password) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+
+      if (_rememberMe) {
+        await prefs.setBool(_rememberMeKey, true);
+        await prefs.setString(_savedEmailKey, email);
+        await prefs.setString(_savedPasswordKey, password);
+      } else {
+        await prefs.setBool(_rememberMeKey, false);
+        await prefs.remove(_savedEmailKey);
+        await prefs.remove(_savedPasswordKey);
+      }
+    } catch (e) {
+      debugPrint('Error saving credentials: $e');
+    }
   }
 
   String? _emailValidator(String? v) {
@@ -72,7 +126,8 @@ class _LoginScreenState extends State<LoginScreen> {
         password: password,
       );
 
-      // If login succeeded
+      await _saveCredentials(email, password);
+
       if (cred.user != null) {
         await _navigateAfterLogin();
       } else {
@@ -159,7 +214,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Header
                           Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -169,15 +223,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                   shape: BoxShape.circle,
                                   gradient: LinearGradient(
                                     colors: [
-                                      cs.primary.withOpacity(0.95),
-                                      cs.primaryContainer.withOpacity(0.9),
+                                      cs.primary.withValues(alpha: 0.95),
+                                      cs.primaryContainer.withValues(
+                                        alpha: 0.9,
+                                      ),
                                     ],
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: cs.onSurface.withOpacity(0.06),
+                                      color: cs.onSurface.withValues(
+                                        alpha: 0.06,
+                                      ),
                                       blurRadius: 12,
                                       offset: const Offset(0, 8),
                                     ),
@@ -191,14 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               SizedBox(height: 12),
                               Text(
-                                'Predictive',
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 30.sp,
-                                ),
-                              ),
-                              Text(
-                                'Maintenance',
+                                'Monitor X',
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 30.sp,
@@ -211,10 +262,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ],
                           ),
-
                           const SizedBox(height: 18),
-
-                          // Email
                           TextFormField(
                             controller: _emailCtrl,
                             enabled: !_isLoading,
@@ -222,7 +270,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             autofillHints: const [AutofillHints.email],
                             decoration: InputDecoration(
                               labelText: 'Email',
-                              hintText: 'you@company.com',
+                              hintText: 'user@gmail.com',
                               prefixIcon: const Icon(Icons.email_outlined),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12.r),
@@ -230,10 +278,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             validator: _emailValidator,
                           ),
-
                           const SizedBox(height: 12),
-
-                          // Password
                           TextFormField(
                             controller: _passwordCtrl,
                             enabled: !_isLoading,
@@ -259,10 +304,28 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             validator: _passwordValidator,
                           ),
-
                           const SizedBox(height: 12),
-
-                          // Login button
+                          Row(
+                            children: [
+                              Checkbox(
+                                value: _rememberMe,
+                                onChanged: _isLoading
+                                    ? null
+                                    : (value) {
+                                        setState(() {
+                                          _rememberMe = value ?? false;
+                                        });
+                                      },
+                                activeColor: cs.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Remember Me',
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
@@ -300,9 +363,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   : const Text('Log in'),
                             ),
                           ),
-
                           const SizedBox(height: 10),
-
                           const SizedBox(height: 8),
                         ],
                       ),

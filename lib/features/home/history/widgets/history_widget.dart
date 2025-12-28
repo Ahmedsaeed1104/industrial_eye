@@ -6,16 +6,17 @@ class HistoryWidget extends StatelessWidget {
   final double sound;
   final double vibration;
   final DateTime? timestamp;
+  final Map<String, dynamic>? detectionResults;
 
-  HistoryWidget({
+  const HistoryWidget({
     super.key,
     required this.temperature,
     required this.sound,
     required this.vibration,
-    this.timestamp, // Add this parameter
+    this.timestamp,
+    this.detectionResults,
   });
 
-  // Level detection methods
   String getLeveltemp(double v) {
     if (v < 45) return "LOW";
     if (v < 70) return "MID";
@@ -24,6 +25,13 @@ class HistoryWidget extends StatelessWidget {
   }
 
   String getLevelsound(double v) {
+    if (detectionResults != null && detectionResults!.containsKey('SOUND')) {
+      final soundResult = detectionResults!['SOUND'];
+      if (soundResult['isAnomaly'] == true) {
+        return "CRITICAL (ML)";
+      }
+    }
+
     if (v < 90) return "LOW";
     if (v < 350) return "MID";
     if (v < 900) return "HIGH";
@@ -31,13 +39,20 @@ class HistoryWidget extends StatelessWidget {
   }
 
   String getLevelvibration(double v) {
+    if (detectionResults != null &&
+        detectionResults!.containsKey('VIBRATION')) {
+      final vibrationResult = detectionResults!['VIBRATION'];
+      if (vibrationResult['isAnomaly'] == true) {
+        return "CRITICAL (ML)";
+      }
+    }
+
     if (v < 1.020) return "LOW";
     if (v < 1.060) return "MID";
     if (v < 1.150) return "HIGH";
     return "CRITICAL";
   }
 
-  // Get color based on level and theme
   Color getLevelColor(String level, BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -49,17 +64,57 @@ class HistoryWidget extends StatelessWidget {
       case "HIGH":
         return isDark ? Colors.orange.shade400 : Colors.orange.shade600;
       case "CRITICAL":
+      case "CRITICAL (ML)":
         return isDark ? Colors.red.shade400 : Colors.red.shade600;
       default:
         return Theme.of(context).colorScheme.onSurface;
     }
   }
 
-  // Determine final status
+  String getSoundLevelText(double v) {
+    final level = getLevelsound(v);
+    if (detectionResults != null && detectionResults!.containsKey('SOUND')) {
+      final soundResult = detectionResults!['SOUND'];
+      if (soundResult['isAnomaly'] == true) {
+        return "CRITICAL (ML)";
+      } else {
+        return "$level (ML)";
+      }
+    }
+    return level;
+  }
+
+  String getVibrationLevelText(double v) {
+    final level = getLevelvibration(v);
+    if (detectionResults != null &&
+        detectionResults!.containsKey('VIBRATION')) {
+      final vibrationResult = detectionResults!['VIBRATION'];
+      if (vibrationResult['isAnomaly'] == true) {
+        return "CRITICAL (ML)";
+      } else {
+        return "$level (ML)";
+      }
+    }
+    return level;
+  }
+
   String getFinalStatus() {
     final tempLevel = getLeveltemp(temperature);
     final soundLevel = getLevelsound(sound);
     final vibrationLevel = getLevelvibration(vibration);
+
+    bool mlAnomaly = false;
+    if (detectionResults != null) {
+      detectionResults!.forEach((sensor, result) {
+        if (result['isAnomaly'] == true) {
+          mlAnomaly = true;
+        }
+      });
+    }
+
+    if (mlAnomaly) {
+      return "ABNORMAL (ML)";
+    }
 
     if (tempLevel == "CRITICAL" ||
         soundLevel == "CRITICAL" ||
@@ -75,20 +130,34 @@ class HistoryWidget extends StatelessWidget {
 
   Color getStatusColor(String status, BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    if (status == "NORMAL") {
-      return isDark ? Colors.green.shade400 : Colors.green.shade600;
-    } else {
+
+    if (status.contains("ABNORMAL")) {
       return isDark ? Colors.red.shade400 : Colors.red.shade600;
+    } else if (status.contains("NORMAL")) {
+      return isDark ? Colors.green.shade400 : Colors.green.shade600;
     }
+    return Theme.of(context).colorScheme.onSurface;
+  }
+
+  int getMLDetectionCount() {
+    if (detectionResults == null) return 0;
+
+    int count = 0;
+    if (detectionResults!.containsKey('SOUND')) count++;
+    if (detectionResults!.containsKey('TEMPERATURE')) count++;
+    if (detectionResults!.containsKey('VIBRATION')) count++;
+
+    return count;
   }
 
   @override
   Widget build(BuildContext context) {
     final tempLevel = getLeveltemp(temperature);
-    final soundLevel = getLevelsound(sound);
-    final vibrationLevel = getLevelvibration(vibration);
+    final soundLevelText = getSoundLevelText(sound);
+    final vibrationLevelText = getVibrationLevelText(vibration);
     final finalStatus = getFinalStatus();
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final mlDetectionCount = getMLDetectionCount();
 
     return Container(
       width: double.infinity,
@@ -98,7 +167,7 @@ class HistoryWidget extends StatelessWidget {
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
           width: 1,
         ),
         boxShadow: [
@@ -114,21 +183,61 @@ class HistoryWidget extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header with timestamp
-            if (timestamp != null) ...[
-              Text(
-                _formatTimestamp(timestamp!),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withOpacity(0.6),
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              SizedBox(height: 8.h),
-            ],
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (timestamp != null) ...[
+                  Expanded(
+                    child: Text(
+                      _formatTimestamp(timestamp!),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.6),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
 
-            // Readings Row
+                if (mlDetectionCount > 0)
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 8.w,
+                      vertical: 4.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8.r),
+                      border: Border.all(
+                        color: Colors.blue.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.auto_awesome,
+                          size: 12.r,
+                          color: Colors.blue,
+                        ),
+                        SizedBox(width: 4.w),
+                        Text(
+                          'ML x$mlDetectionCount',
+                          style: TextStyle(
+                            fontSize: 10.sp,
+                            color: Colors.blue,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+
+            if (timestamp != null) SizedBox(height: 8.h),
+
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -137,27 +246,32 @@ class HistoryWidget extends StatelessWidget {
                   "Temperature",
                   "${temperature.toStringAsFixed(1)}°C",
                   tempLevel,
+                  detectionResults?.containsKey('TEMPERATURE') ?? false,
+                  detectionResults?['TEMPERATURE']?['isAnomaly'] == true,
                 ),
                 _buildVerticalDivider(context),
                 _buildSensorColumn(
                   context,
                   "Sound",
                   "${sound.toStringAsFixed(1)} dB",
-                  soundLevel,
+                  soundLevelText,
+                  detectionResults?.containsKey('SOUND') ?? false,
+                  detectionResults?['SOUND']?['isAnomaly'] == true,
                 ),
                 _buildVerticalDivider(context),
                 _buildSensorColumn(
                   context,
                   "Vibration",
                   "${vibration.toStringAsFixed(3)} g",
-                  vibrationLevel,
+                  vibrationLevelText,
+                  detectionResults?.containsKey('VIBRATION') ?? false,
+                  detectionResults?['VIBRATION']?['isAnomaly'] == true,
                 ),
               ],
             ),
 
             SizedBox(height: 16.h),
 
-            // Status Row
             Row(
               children: [
                 Expanded(
@@ -170,13 +284,13 @@ class HistoryWidget extends StatelessWidget {
                       color: getStatusColor(
                         finalStatus,
                         context,
-                      ).withOpacity(0.1),
+                      ).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12.r),
                       border: Border.all(
                         color: getStatusColor(
                           finalStatus,
                           context,
-                        ).withOpacity(0.3),
+                        ).withValues(alpha: 0.3),
                         width: 1.5,
                       ),
                     ),
@@ -184,7 +298,7 @@ class HistoryWidget extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
-                          finalStatus == "NORMAL"
+                          finalStatus.contains("NORMAL")
                               ? Icons.check_circle
                               : Icons.warning,
                           color: getStatusColor(finalStatus, context),
@@ -215,7 +329,7 @@ class HistoryWidget extends StatelessWidget {
     return Container(
       width: 1,
       height: 40.h,
-      color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+      color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
     );
   }
 
@@ -224,18 +338,34 @@ class HistoryWidget extends StatelessWidget {
     String title,
     String value,
     String level,
+    bool hasMLDetection,
+    bool isMLAnomaly,
   ) {
     return Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            title,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
-              fontWeight: FontWeight.w500,
-            ),
-            textAlign: TextAlign.center,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              if (hasMLDetection) SizedBox(width: 4.w),
+              if (hasMLDetection)
+                Icon(
+                  Icons.auto_awesome,
+                  size: 10.r,
+                  color: isMLAnomaly ? Colors.red : Colors.green,
+                ),
+            ],
           ),
           SizedBox(height: 4.h),
           Text(
@@ -250,14 +380,17 @@ class HistoryWidget extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
             decoration: BoxDecoration(
-              color: getLevelColor(level, context).withOpacity(0.15),
+              color: getLevelColor(
+                level.replaceAll(" (ML)", ""),
+                context,
+              ).withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(8.r),
             ),
             child: Text(
               level,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: getLevelColor(level, context),
+                color: getLevelColor(level.replaceAll(" (ML)", ""), context),
                 letterSpacing: 0.5,
               ),
             ),
@@ -268,6 +401,24 @@ class HistoryWidget extends StatelessWidget {
   }
 
   String _formatTimestamp(DateTime timestamp) {
-    return '${timestamp.day}/${timestamp.month}/${timestamp.year} ${timestamp.hour}:${timestamp.minute.toString().padLeft(2, '0')}';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final timestampDate = DateTime(
+      timestamp.year,
+      timestamp.month,
+      timestamp.day,
+    );
+
+    String datePart;
+    if (timestampDate == today) {
+      datePart = 'Today';
+    } else {
+      datePart = '${timestamp.day}/${timestamp.month}/${timestamp.year}';
+    }
+
+    final timePart =
+        '${timestamp.hour.toString().padLeft(2, '0')}:${timestamp.minute.toString().padLeft(2, '0')}';
+
+    return '$datePart $timePart';
   }
 }
