@@ -1,27 +1,34 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:predective_maintenance_graduation_app/auth/login.dart';
-import 'package:predective_maintenance_graduation_app/features/home/home_screen.dart';
-import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_pager.dart';
-import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_sound.dart';
-import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_temp.dart';
-import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_vibration.dart';
-import 'package:predective_maintenance_graduation_app/features/onboarding/onboarding_warning.dart';
-import 'package:predective_maintenance_graduation_app/features/settings/settings_screen.dart';
-import 'package:predective_maintenance_graduation_app/features/splash/splash_screen.dart';
-import 'package:predective_maintenance_graduation_app/firebase_options.dart';
-import 'package:predective_maintenance_graduation_app/helpers/routes.dart';
+import 'package:industrial_eye/core/helpers/routes.dart';
+import 'package:industrial_eye/features/auth/login_screen.dart';
+import 'package:industrial_eye/features/home/home_screen.dart';
+import 'package:industrial_eye/features/onboarding/onboarding_pager.dart';
+import 'package:industrial_eye/features/onboarding/onboarding_sound.dart';
+import 'package:industrial_eye/features/onboarding/onboarding_temp.dart';
+import 'package:industrial_eye/features/onboarding/onboarding_vibration.dart';
+import 'package:industrial_eye/features/onboarding/onboarding_warning.dart';
+import 'package:industrial_eye/features/settings/settings_screen.dart';
+import 'package:industrial_eye/features/splash/splash_screen.dart';
+import 'package:industrial_eye/firebase_options.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ThemeService.instance.init();
+  await DetectionSettingsService.instance.init();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // Listen to ThemeService.instance.themeMode so MaterialApp uses the current themeMode
+  await Supabase.initialize(
+    url: 'https://oyjcytbsblgcgnktlnbh.supabase.co',
+    anonKey:
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im95amN5dGJzYmxnY2dua3RsbmJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ4NDY0MzcsImV4cCI6MjA4MDQyMjQzN30.Ws7JQliOynykTy10Gow181qu6jsEpfCtM8x2I_adfis',
+  );
+
   runApp(
     ScreenUtilInit(
-      designSize: const Size(375, 812), // adjust based on your design reference
+      designSize: const Size(375, 812),
       minTextAdapt: true,
       splitScreenMode: true,
       builder: (context, child) {

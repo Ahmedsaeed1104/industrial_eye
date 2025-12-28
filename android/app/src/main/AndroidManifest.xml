@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="predective_maintenance_graduation_app"
+        android:label="MonitorX"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -8,6 +8,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:318951295945:android:4e592216a52cbd9efc3618",
+        "android_client_info": {
+          "package_name": "com.example.industrial_eye"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1r8MhMuqvLfHtkDnNP9hQeu_pfgJJXOI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:318951295945:android:f2d9a7225358cc1afc3618",
         "android_client_info": {
           "package_name": "com.example.predective_maintenance_graduation_app"

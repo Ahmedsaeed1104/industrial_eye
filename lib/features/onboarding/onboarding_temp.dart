@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
-import 'package:predective_maintenance_graduation_app/helpers/routes.dart';
+import 'package:industrial_eye/core/helpers/routes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class OnboardingTempScreen extends StatelessWidget {
   static final routeName = Routes.onboardingTemp;
@@ -15,8 +16,13 @@ class OnboardingTempScreen extends StatelessWidget {
         elevation: 0,
         actions: [
           TextButton(
-            onPressed: () =>
-                Navigator.pushReplacementNamed(context, Routes.home),
+            onPressed: () async {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setBool('seenOnboarding', true);
+              if (context.mounted) {
+                Navigator.pushReplacementNamed(context, Routes.loginscreen);
+              }
+            },
             child: const Text('Skip'),
           ),
         ],
@@ -42,22 +48,7 @@ class OnboardingTempScreen extends StatelessWidget {
             const SizedBox(height: 32),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // TextButton(
-                //   onPressed: () => Navigator.pushReplacementNamed(
-                //     context,
-                //     Routes.splashScreen,
-                //   ),
-                //   child: const Text('Back'),
-                // ),
-                // ElevatedButton(
-                //   onPressed: () => Navigator.pushReplacementNamed(
-                //     context,
-                //     Routes.onboardingSound,
-                //   ),
-                //   child: const Text('Next'),
-                // ),
-              ],
+              children: [],
             ),
           ],
         ),

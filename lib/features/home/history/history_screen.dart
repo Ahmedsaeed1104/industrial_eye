@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:predective_maintenance_graduation_app/features/home/history/widgets/HistoryWidget.dart';
-import 'package:predective_maintenance_graduation_app/features/home/realtime/data/DataManager.dart';
+import 'package:industrial_eye/features/home/detections/data/services/detection_result_service.dart';
+import 'package:industrial_eye/features/home/history/widgets/history_widget.dart';
+import 'package:industrial_eye/features/home/realtime/data/data_manager.dart';
 
 class HistoricalScreen extends StatefulWidget {
   const HistoricalScreen({super.key});
@@ -12,12 +13,13 @@ class HistoricalScreen extends StatefulWidget {
 
 class _HistoricalScreenState extends State<HistoricalScreen> {
   late final DataManager dataManager;
+  final DetectionResultService _detectionService = DetectionResultService();
   List<Map<String, dynamic>> historicalData = [];
   bool isLoading = false;
   bool hasMoreData = true;
   int currentLimit = 5;
-  int dataStep = 5; // عدد البيانات التي نضيفها في كل مرة
-  int maxLimit = 50; // أقصى حد للبيانات
+  int dataStep = 5;
+  int maxLimit = 50;
 
   @override
   void initState() {
@@ -27,20 +29,25 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
   }
 
   Future<void> _loadInitialData() async {
+    if (!mounted) return;
+
     setState(() {
       isLoading = true;
     });
 
     try {
-      // جلب بيانات أكثر قليلاً للتأكد من وجود بيانات كافية
       final initialData = await dataManager.getInitialData(historyCount: 20);
+
+      if (!mounted) return;
 
       setState(() {
         historicalData = [_createDataMap(initialData)];
         isLoading = false;
       });
     } catch (e) {
-      print('Error loading initial data: $e');
+      debugPrint('Error loading initial data: $e');
+      if (!mounted) return;
+
       setState(() {
         isLoading = false;
       });
@@ -55,43 +62,70 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
       'tempHistory': firebaseData['tempHistory'] ?? [],
       'soundHistory': firebaseData['soundHistory'] ?? [],
       'vibrationHistory': firebaseData['vibrationHistory'] ?? [],
-      'timestampHistory': firebaseData['timestampHistory'] ?? [], // أضف هذا
+      'timestampHistory': firebaseData['timestampHistory'] ?? [],
     };
   }
 
   Future<void> _loadMoreData() async {
-    if (isLoading || !hasMoreData) return;
+    if (isLoading || !hasMoreData || !mounted) return;
 
     setState(() {
       isLoading = true;
     });
 
     try {
-      // زيادة الحد
       currentLimit += dataStep;
 
-      // إذا وصلنا للحد الأقصى
       if (currentLimit >= maxLimit) {
+        if (!mounted) return;
         setState(() {
           hasMoreData = false;
         });
       }
 
-      // جلب بيانات جديدة بالحد الجديد
       final newData = await dataManager.getInitialData(
         historyCount: currentLimit,
       );
+
+      if (!mounted) return;
 
       setState(() {
         historicalData = [_createDataMap(newData)];
         isLoading = false;
       });
     } catch (e) {
-      print('Error loading more data: $e');
+      debugPrint('Error loading more data: $e');
+      if (!mounted) return;
+
       setState(() {
         isLoading = false;
       });
     }
+  }
+
+  Map<String, dynamic>? _getDetectionResultsForTimestamp(DateTime timestamp) {
+    final allResults = _detectionService.getAllResults();
+    Map<String, dynamic>? detectionResults;
+
+    for (final result in allResults) {
+      final resultTime = result['timestamp'] as DateTime;
+      final timeDiff = resultTime.difference(timestamp).abs();
+
+      if (timeDiff <= const Duration(minutes: 10)) {
+        final sensorType = result['sensorType'];
+        if (sensorType != null) {
+          detectionResults ??= {};
+          detectionResults[sensorType] = {
+            'isAnomaly': result['isAnomaly'],
+            'confidence': result['confidence'],
+            'mse': result['mse'],
+            'timestamp': result['timestamp'],
+          };
+        }
+      }
+    }
+
+    return detectionResults;
   }
 
   List<Widget> _buildHistoryWidgets() {
@@ -110,17 +144,13 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
     final tempHistory = List<double>.from(data['tempHistory'] ?? []);
     final soundHistory = List<double>.from(data['soundHistory'] ?? []);
     final vibrationHistory = List<double>.from(data['vibrationHistory'] ?? []);
-    final timestampHistory = List<String>.from(
-      data['timestampHistory'] ?? [],
-    ); // جلب الـ timestamps
+    final timestampHistory = List<String>.from(data['timestampHistory'] ?? []);
 
-    // التأكد من أن لدينا بيانات كافية
     final availableData = tempHistory.length;
     final displayCount = currentLimit > availableData
         ? availableData
         : currentLimit;
 
-    // نأخذ آخر `displayCount` قراءات (الأحدث أولاً)
     final recentTemp = tempHistory.sublist(availableData - displayCount);
     final recentSound = soundHistory.sublist(availableData - displayCount);
     final recentVibration = vibrationHistory.sublist(
@@ -130,17 +160,14 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
       availableData - displayCount,
     );
 
-    // نعكس الترتيب لنظهر الأحدث أولاً
     final reversedTemp = List<double>.from(recentTemp.reversed);
     final reversedSound = List<double>.from(recentSound.reversed);
     final reversedVibration = List<double>.from(recentVibration.reversed);
     final reversedTimestamps = List<String>.from(recentTimestamps.reversed);
 
-    // إنشاء الwidgets مع timestamps حقيقية
     List<Widget> widgets = [];
 
     for (int i = 0; i < reversedTemp.length; i++) {
-      // تحويل الـ timestamp من String إلى DateTime
       DateTime timestamp;
       try {
         final parts = reversedTimestamps[i].split(' ');
@@ -148,18 +175,19 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
         final timeParts = parts[1].split(':');
 
         timestamp = DateTime(
-          int.parse(dateParts[0]), // year
-          int.parse(dateParts[1]), // month
-          int.parse(dateParts[2]), // day
-          int.parse(timeParts[0]), // hour
-          int.parse(timeParts[1]), // minute
-          int.parse(timeParts[2]), // second
+          int.parse(dateParts[0]),
+          int.parse(dateParts[1]),
+          int.parse(dateParts[2]),
+          int.parse(timeParts[0]),
+          int.parse(timeParts[1]),
+          int.parse(timeParts[2]),
         );
       } catch (e) {
-        print('Error parsing timestamp: ${reversedTimestamps[i]}');
-        // إذا فشل التحويل، نستخدم timestamp افتراضي
+        debugPrint('Error parsing timestamp: ${reversedTimestamps[i]}');
         timestamp = DateTime.now().subtract(Duration(minutes: i * 10));
       }
+
+      final detectionResults = _getDetectionResultsForTimestamp(timestamp);
 
       widgets.add(
         Column(
@@ -170,6 +198,7 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
               sound: reversedSound[i],
               vibration: reversedVibration[i],
               timestamp: timestamp,
+              detectionResults: detectionResults,
             ),
           ],
         ),
@@ -189,7 +218,7 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
         ? availableData
         : currentLimit;
 
-    return "Showing $displayCount of $availableData readings";
+    return "Showing $displayCount readings";
   }
 
   @override
@@ -199,27 +228,74 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // Main Content
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
             child: Column(
               children: [
-                // Data Count Info
                 Padding(
                   padding: EdgeInsets.symmetric(vertical: 8.h),
-                  child: Text(
-                    _getDataCountText(),
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      color: Colors.grey,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        _getDataCountText(),
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          color: Colors.grey,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      StreamBuilder<List<Map<String, dynamic>>>(
+                        stream: _detectionService.resultsStream,
+                        builder: (context, snapshot) {
+                          final detectionCount = snapshot.data?.length ?? 0;
+                          if (detectionCount > 0) {
+                            return Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 8.w,
+                                vertical: 4.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.blue.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(12.r),
+                                border: Border.all(
+                                  color: Colors.blue.withValues(alpha: 0.3),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.auto_awesome,
+                                    size: 12.r,
+                                    color: Colors.blue,
+                                  ),
+                                  SizedBox(width: 4.w),
+                                  Text(
+                                    '$detectionCount ML',
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      color: Colors.blue,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+                          return SizedBox();
+                        },
+                      ),
+                    ],
                   ),
                 ),
 
                 Expanded(
                   child: isLoading && historicalData.isEmpty
-                      ? Center(child: CircularProgressIndicator())
+                      ? Center(
+                          child: CircularProgressIndicator(
+                            color: Colors.blueAccent,
+                          ),
+                        )
                       : ListView(
                           children: [
                             ..._buildHistoryWidgets(),
@@ -227,7 +303,9 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
                               Padding(
                                 padding: EdgeInsets.symmetric(vertical: 20.h),
                                 child: Center(
-                                  child: CircularProgressIndicator(),
+                                  child: CircularProgressIndicator(
+                                    color: Colors.blueAccent,
+                                  ),
                                 ),
                               ),
                             SizedBox(height: 80.h),
@@ -238,7 +316,6 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
             ),
           ),
 
-          // Floating Buttons
           Positioned(
             bottom: 20.h,
             right: 16.w,
@@ -246,7 +323,6 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
               mainAxisAlignment: MainAxisAlignment.end,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                // Load More Data Button
                 if (hasMoreData)
                   _buildFloatingButton(
                     context,
@@ -280,15 +356,13 @@ class _HistoricalScreenState extends State<HistoricalScreen> {
     required Color backgroundColor,
     required VoidCallback onPressed,
   }) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       margin: EdgeInsets.only(bottom: 10.h),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.3),
+            color: Colors.black.withValues(alpha: 0.3),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),

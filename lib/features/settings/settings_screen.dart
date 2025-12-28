@@ -1,22 +1,13 @@
-// lib/screens/settings_screen.dart
-// Settings screen with: Dark/Light mode switch, Notifications toggle,
-// Reset Onboarding, and Logout button.
-// Also includes a small ThemeService to help main.dart apply theme changes live.
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../helpers/routes.dart';
+import '../../core/helpers/routes.dart';
 
-/// Simple ThemeService singleton. Use this to read/update theme and
-/// to listen to theme changes from main.dart.
 class ThemeService {
   ThemeService._();
   static final ThemeService instance = ThemeService._();
 
-  /// ValueNotifier that holds the current ThemeMode. Main can listen to this
-  /// with ValueListenableBuilder and rebuild MaterialApp when it changes.
   final ValueNotifier<ThemeMode> themeMode = ValueNotifier(ThemeMode.light);
 
   Future<void> init() async {
@@ -32,6 +23,43 @@ class ThemeService {
   }
 }
 
+class DetectionSettingsService {
+  DetectionSettingsService._();
+  static final DetectionSettingsService instance = DetectionSettingsService._();
+
+  static const List<int> detectionIntervalOptions = [5, 10, 20, 30, 60];
+  static const List<int> notificationIntervalOptions = [30, 60, 120, 180, 300];
+
+  final ValueNotifier<int> detectionInterval = ValueNotifier(20);
+  final ValueNotifier<int> notificationInterval = ValueNotifier(60);
+
+  Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    detectionInterval.value = prefs.getInt('detectionInterval') ?? 20;
+    notificationInterval.value = prefs.getInt('notificationInterval') ?? 60;
+  }
+
+  Future<void> setDetectionInterval(int seconds) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('detectionInterval', seconds);
+    detectionInterval.value = seconds;
+  }
+
+  Future<void> setNotificationInterval(int seconds) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('notificationInterval', seconds);
+    notificationInterval.value = seconds;
+  }
+
+  String formatInterval(int seconds) {
+    if (seconds < 60) {
+      return '${seconds}s';
+    } else {
+      return '${seconds ~/ 60}m';
+    }
+  }
+}
+
 class SettingsScreen extends StatefulWidget {
   static final routeName = Routes.settingsScreen;
   const SettingsScreen({super.key});
@@ -42,8 +70,9 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _isDarkMode = false;
-  bool _notificationsEnabled = true;
   bool _loading = true;
+  int _detectionInterval = 20;
+  int _notificationInterval = 60;
 
   @override
   void initState() {
@@ -55,10 +84,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       _isDarkMode = prefs.getBool('isDarkMode') ?? false;
-      _notificationsEnabled = prefs.getBool('notificationsEnabled') ?? true;
+      _detectionInterval = prefs.getInt('detectionInterval') ?? 20;
+      _notificationInterval = prefs.getInt('notificationInterval') ?? 60;
       _loading = false;
     });
-    // Ensure ThemeService is initialized so main can use it if desired
     ThemeService.instance.themeMode.value = _isDarkMode
         ? ThemeMode.dark
         : ThemeMode.light;
@@ -69,16 +98,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await ThemeService.instance.setDarkMode(v);
   }
 
-  Future<void> _toggleNotifications(bool v) async {
-    setState(() => _notificationsEnabled = v);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('notificationsEnabled', v);
+  Future<void> _setDetectionInterval(int seconds) async {
+    setState(() => _detectionInterval = seconds);
+    await DetectionSettingsService.instance.setDetectionInterval(seconds);
+  }
+
+  Future<void> _setNotificationInterval(int seconds) async {
+    setState(() => _notificationInterval = seconds);
+    await DetectionSettingsService.instance.setNotificationInterval(seconds);
+  }
+
+  String _formatInterval(int seconds) {
+    if (seconds < 60) {
+      return '${seconds}s';
+    } else {
+      return '${seconds ~/ 60}m';
+    }
   }
 
   Future<void> _resetOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('seenOnboarding', false);
 
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text(
@@ -115,40 +157,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (confirmed != true) return;
 
     try {
-      // 1️⃣ Log out from Firebase
       await FirebaseAuth.instance.signOut();
 
-      // 2️⃣ Keep theme + onboarding preference, clear other data
       final prefs = await SharedPreferences.getInstance();
       final seenOnboarding = prefs.getBool('seenOnboarding') ?? false;
       final isDark = prefs.getBool('isDarkMode') ?? false;
 
-      await prefs.clear(); // clears everything
+      await prefs.clear();
       await prefs.setBool('seenOnboarding', seenOnboarding);
-      await prefs.setBool('isDarkMode', isDark); // restore theme setting
+      await prefs.setBool('isDarkMode', isDark);
 
-      // 3️⃣ Update ThemeService so it applies immediately
       ThemeService.instance.themeMode.value = isDark
           ? ThemeMode.dark
           : ThemeMode.light;
 
-      // 4️⃣ Navigate back to login screen
-      if (context.mounted) {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          Routes.loginscreen,
-          (route) => false,
-        );
-      }
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        Routes.loginscreen,
+        (route) => false,
+      );
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Logout failed: $e'),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Logout failed: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
     }
   }
 
@@ -191,23 +227,143 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             subtitle: const Text('Toggle light / dark theme'),
                             secondary: const Icon(Icons.brightness_6),
                           ),
-                          const Divider(height: 1),
-                          SwitchListTile.adaptive(
-                            value: _notificationsEnabled,
-                            onChanged: _toggleNotifications,
-                            title: const Text('Notifications'),
-                            subtitle: const Text(
-                              'Enable or disable alerts for failures',
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.timer, color: Colors.blueAccent),
+                              const SizedBox(width: 12),
+                              const Text(
+                                'Detection Settings',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Detection Interval',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
                             ),
-                            secondary: const Icon(Icons.notifications),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'How often the model runs detection',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: DetectionSettingsService
+                                .detectionIntervalOptions
+                                .map((seconds) {
+                                  final isSelected =
+                                      _detectionInterval == seconds;
+                                  return GestureDetector(
+                                    onTap: () => _setDetectionInterval(seconds),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? Colors.blueAccent
+                                            : Colors.grey[200],
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        _formatInterval(seconds),
+                                        style: TextStyle(
+                                          color: isSelected
+                                              ? Colors.white
+                                              : Colors.grey[700],
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                })
+                                .toList(),
+                          ),
+                          const SizedBox(height: 20),
+                          const Text(
+                            'Notification Interval',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Minimum time between anomaly notifications',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: DetectionSettingsService
+                                .notificationIntervalOptions
+                                .map((seconds) {
+                                  final isSelected =
+                                      _notificationInterval == seconds;
+                                  return GestureDetector(
+                                    onTap: () =>
+                                        _setNotificationInterval(seconds),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? Colors.orange
+                                            : Colors.grey[200],
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Text(
+                                        _formatInterval(seconds),
+                                        style: TextStyle(
+                                          color: isSelected
+                                              ? Colors.white
+                                              : Colors.grey[700],
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                })
+                                .toList(),
                           ),
                         ],
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 20),
-
                   Card(
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -224,10 +380,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 24),
-
-                  // Logout button
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.black,

@@ -1,5 +1,5 @@
-// data_manager.dart
-import 'package:predective_maintenance_graduation_app/features/home/realtime/data/service.dart';
+import 'package:flutter/material.dart';
+import 'package:industrial_eye/features/home/realtime/data/realtime_service.dart';
 
 class DataManager {
   final FirebaseService _firebaseService = FirebaseService();
@@ -17,15 +17,14 @@ class DataManager {
         'tempHistory': _firebaseService.temperatureHistory,
         'soundHistory': _firebaseService.soundHistory,
         'vibrationHistory': _firebaseService.vibrationHistory,
-        'timestampHistory': _firebaseService.timestampHistory, // أضف هذا
+        'timestampHistory': _firebaseService.timestampHistory,
       };
     } catch (e) {
-      print('Error fetching initial data: $e');
+      debugPrint('Error fetching initial data: $e');
       return _getDefaultData();
     }
   }
 
-  // Streams للبيانات الحية
   Stream<double> get temperatureStream => _firebaseService.temperatureStream;
   Stream<double> get soundStream => _firebaseService.soundStream;
   Stream<double> get vibrationStream => _firebaseService.vibrationStream;
@@ -42,7 +41,6 @@ class DataManager {
   }
 
   Map<String, dynamic> _getDefaultData() {
-    // إنشاء timestamps افتراضية
     final defaultTimestamps = List.generate(20, (index) {
       final now = DateTime.now();
       final time = now.subtract(Duration(minutes: (20 - index) * 10));
@@ -119,7 +117,7 @@ class DataManager {
         1.132,
         1.147,
       ],
-      'timestampHistory': defaultTimestamps, // أضف هذا
+      'timestampHistory': defaultTimestamps,
     };
   }
 }
