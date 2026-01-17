@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:industrial_eye/features/home/detections/data/services/background_detection_manager.dart';
+import 'package:industrial_eye/core/services/arduino_connection_monitor.dart';
 import 'package:industrial_eye/core/services/notification_service.dart';
+import 'package:industrial_eye/features/home/detections/data/services/background_detection_manager.dart';
 import 'package:industrial_eye/features/home/detections/widgets/learning_dialog.dart';
 import 'package:industrial_eye/features/home/detections/widgets/sound_detection_widget.dart';
 import 'package:industrial_eye/features/home/detections/widgets/temperature_detection_widget.dart';
 import 'package:industrial_eye/features/home/detections/widgets/vibration_detection_widget.dart';
-import 'package:industrial_eye/core/services/arduino_connection_monitor.dart';
 import 'package:industrial_eye/features/settings/settings_screen.dart';
 
 class DetectionsScreen extends StatefulWidget {
