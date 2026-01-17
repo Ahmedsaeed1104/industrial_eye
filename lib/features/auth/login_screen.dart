@@ -249,7 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               SizedBox(height: 12),
                               Text(
-                                'Monitor X',
+                                'Industrial Eye',
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 30.sp,

@@ -62,7 +62,7 @@ dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/motor.png"
+  image_path: "assets/app logo.png"
   min_sdk_android: 21
 
 dev_dependencies:
@@ -91,6 +91,7 @@ flutter:
     - assets/sound.json
     - assets/vibration.json
     - assets/warning.json
+    - assets/app logo.png
 
 
   # To add assets to your application, add an assets section, like this:
