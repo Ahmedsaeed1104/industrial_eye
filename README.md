@@ -26,7 +26,7 @@ A Flutter-based industrial monitoring application that uses machine learning to 
 
 | Sensor | Features Analyzed |
 |--------|-------------------|
-| **Sound** | MFCC, RMS, Peak, Spectral Centroid, ZCR |
+| **Sound** | MFCC, RMS, Peak, Spectral Centroid |
 | **Temperature** | Current, Derivative, Moving Average, StdDev |
 | **Vibration** | Magnitude, RMS (X/Y/Z), StdDev |
 
