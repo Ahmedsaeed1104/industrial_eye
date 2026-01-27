@@ -77,21 +77,51 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _selectedIndex == 0
-              ? 'Historical Data'
-              : _selectedIndex == 1
-              ? 'Real-Time'
-              : 'Detection',
+        centerTitle: true,
+        elevation: 0,
+        backgroundColor: isDarkMode ? const Color(0xFF1E293B) : Colors.white,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: _getAppBarColor().withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(_getAppBarIcon(), color: _getAppBarColor(), size: 20),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              _getAppBarTitle(),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: isDarkMode ? Colors.white : Colors.grey[900],
+              ),
+            ),
+          ],
         ),
         actions: [
-          IconButton(
-            onPressed: () {
-              Navigator.pushReplacementNamed(context, Routes.settingsScreen);
-            },
-            icon: const Icon(Icons.settings),
+          Container(
+            margin: const EdgeInsets.only(right: 12),
+            decoration: BoxDecoration(
+              color: isDarkMode ? const Color(0xFF334155) : Colors.grey[100],
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: IconButton(
+              onPressed: () {
+                Navigator.pushReplacementNamed(context, Routes.settingsScreen);
+              },
+              icon: Icon(
+                Icons.settings_outlined,
+                color: isDarkMode ? Colors.grey[300] : Colors.grey[700],
+              ),
+            ),
           ),
         ],
       ),
@@ -121,5 +151,44 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+
+  String _getAppBarTitle() {
+    switch (_selectedIndex) {
+      case 0:
+        return 'History';
+      case 1:
+        return 'Real-Time';
+      case 2:
+        return 'Detection';
+      default:
+        return 'Industrial Eye';
+    }
+  }
+
+  IconData _getAppBarIcon() {
+    switch (_selectedIndex) {
+      case 0:
+        return Icons.history;
+      case 1:
+        return Icons.speed;
+      case 2:
+        return Icons.analytics;
+      default:
+        return Icons.home;
+    }
+  }
+
+  Color _getAppBarColor() {
+    switch (_selectedIndex) {
+      case 0:
+        return Colors.orange;
+      case 1:
+        return Colors.green;
+      case 2:
+        return Colors.blueAccent;
+      default:
+        return Colors.blueAccent;
+    }
   }
 }

@@ -40,17 +40,30 @@ class _SoundDetectionWidgetState extends State<SoundDetectionWidget> {
   final int _maxRetries = 3;
   double _currentSoundValue = 0.0; // Realtime sound value from sensorData
 
-  // REDUCED FEATURES: 8 features (removed audioEnergy, audioSpectralRolloff85, audioSpectralRolloff95)
+  // 16 features matching Firebase soundSensorDataFeatures
   final List<Map<String, dynamic>> _featureCategories = [
     {
       'name': 'Energy',
-      'keys': ['audioPeak', 'audioRMS'],
-      'icons': [Icons.show_chart, Icons.speed],
+      'keys': ['audioPeak', 'audioRMS', 'audioEnergy', 'audioCrestFactor'],
+      'icons': [Icons.show_chart, Icons.speed, Icons.bolt, Icons.equalizer],
     },
     {
       'name': 'MFCC Features',
-      'keys': ['audioMFCC1', 'audioMFCC2', 'audioMFCC3', 'audioMFCC4'],
+      'keys': [
+        'audioMFCC1',
+        'audioMFCC2',
+        'audioMFCC3',
+        'audioMFCC4',
+        'audioMFCC5',
+        'audioMFCC6',
+        'audioMFCC7',
+        'audioMFCC8',
+      ],
       'icons': [
+        Icons.bar_chart,
+        Icons.bar_chart,
+        Icons.bar_chart,
+        Icons.bar_chart,
         Icons.bar_chart,
         Icons.bar_chart,
         Icons.bar_chart,
@@ -59,8 +72,18 @@ class _SoundDetectionWidgetState extends State<SoundDetectionWidget> {
     },
     {
       'name': 'Spectral',
-      'keys': ['audioSpectralCentroid', 'audioZCR'],
-      'icons': [Icons.waves, Icons.swap_horiz],
+      'keys': [
+        'audioSpectralCentroid',
+        'audioSpectralFlatness',
+        'audioSpectralBandwidth',
+        'audioSpectralRolloff',
+      ],
+      'icons': [
+        Icons.waves,
+        Icons.tune,
+        Icons.width_normal,
+        Icons.trending_down,
+      ],
     },
   ];
 
@@ -1064,17 +1087,22 @@ class _SoundDetectionWidgetState extends State<SoundDetectionWidget> {
 
   String _formatFeatureName(String key) {
     final Map<String, String> featureNames = {
+      'audioPeak': 'Peak',
+      'audioRMS': 'RMS',
       'audioEnergy': 'Energy',
+      'audioCrestFactor': 'Crest',
       'audioMFCC1': 'MFCC 1',
       'audioMFCC2': 'MFCC 2',
       'audioMFCC3': 'MFCC 3',
       'audioMFCC4': 'MFCC 4',
-      'audioPeak': 'Peak',
-      'audioRMS': 'RMS',
+      'audioMFCC5': 'MFCC 5',
+      'audioMFCC6': 'MFCC 6',
+      'audioMFCC7': 'MFCC 7',
+      'audioMFCC8': 'MFCC 8',
       'audioSpectralCentroid': 'Centroid',
-      'audioSpectralRolloff85': 'Rolloff 85%',
-      'audioSpectralRolloff95': 'Rolloff 95%',
-      'audioZCR': 'ZCR',
+      'audioSpectralFlatness': 'Flatness',
+      'audioSpectralBandwidth': 'Bandwidth',
+      'audioSpectralRolloff': 'Rolloff',
     };
 
     return featureNames[key] ?? key;
