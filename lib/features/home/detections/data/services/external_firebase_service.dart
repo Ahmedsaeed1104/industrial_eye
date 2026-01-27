@@ -21,13 +21,14 @@ class ExternalFirebaseService {
 
   static final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  static Future<Map<String, String>> getPhaseNames() async {
+  static Future<Map<String, String?>> getPhaseNames() async {
     try {
       final doc = await _firestore.collection('learn_phase').doc('data').get();
       if (doc.exists) {
         final data = doc.data()!;
         return {
           'phase_name': data['phase_name'] ?? 'phase_1',
+          'logphase_name': data['logphase_name'],
           'sound_name': data['sound_name'] ?? 'sound_data',
           'temp_name': data['temp_name'] ?? 'temp_data',
           'vibration_name': data['vibration_name'] ?? 'vibration_data',
@@ -38,6 +39,7 @@ class ExternalFirebaseService {
     }
     return {
       'phase_name': 'phase_1',
+      'logphase_name': null,
       'sound_name': 'sound_data',
       'temp_name': 'temp_data',
       'vibration_name': 'vibration_data',
@@ -59,10 +61,18 @@ class ExternalFirebaseService {
           'audioMFCC2': data['audioMFCC2'] ?? 0,
           'audioMFCC3': data['audioMFCC3'] ?? 0,
           'audioMFCC4': data['audioMFCC4'] ?? 0,
+          'audioMFCC5': data['audioMFCC5'] ?? 0,
+          'audioMFCC6': data['audioMFCC6'] ?? 0,
+          'audioMFCC7': data['audioMFCC7'] ?? 0,
+          'audioMFCC8': data['audioMFCC8'] ?? 0,
           'audioPeak': data['audioPeak'] ?? 0,
           'audioRMS': data['audioRMS'] ?? 0,
+          'audioEnergy': data['audioEnergy'] ?? 0,
           'audioSpectralCentroid': data['audioSpectralCentroid'] ?? 0,
-          'audioZCR': data['audioZCR'] ?? 0,
+          'audioSpectralFlatness': data['audioSpectralFlatness'] ?? 0,
+          'audioSpectralBandwidth': data['audioSpectralBandwidth'] ?? 0,
+          'audioSpectralRolloff': data['audioSpectralRolloff'] ?? 0,
+          'audioCrestFactor': data['audioCrestFactor'] ?? 0,
           'timestamp': DateTime.now().toIso8601String(),
         };
       }
@@ -148,6 +158,72 @@ class ExternalFirebaseService {
     }
   }
 
+  /// Gets the count of existing readings for a specific sensor and phase
+  static Future<int> getExistingReadingCount({
+    required String sensorName,
+    required String phaseName,
+  }) async {
+    try {
+      final path = '${sensorName}_$phaseName';
+      final url = '$_externalDatabaseUrl$path.json?shallow=true';
+      final response = await http
+          .get(Uri.parse(url), headers: {'Content-Type': 'application/json'})
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200 && response.body != 'null') {
+        final data = json.decode(response.body) as Map<String, dynamic>?;
+        if (data != null) {
+          debugPrint('📊 Found ${data.length} existing readings in $path');
+          return data.length;
+        }
+      }
+    } catch (e) {
+      debugPrint('Error getting existing reading count: $e');
+    }
+    return 0;
+  }
+
+  /// Gets the maximum existing reading count across all selected sensors for a phase
+  static Future<int> getMaxExistingReadingCount({
+    required bool soundSelected,
+    required bool tempSelected,
+    required bool vibrationSelected,
+  }) async {
+    final phaseNames = await getPhaseNames();
+    final phaseName = phaseNames['phase_name']!;
+    int maxCount = 0;
+
+    if (soundSelected) {
+      final soundName = phaseNames['sound_name']!;
+      final count = await getExistingReadingCount(
+        sensorName: soundName,
+        phaseName: phaseName,
+      );
+      if (count > maxCount) maxCount = count;
+    }
+
+    if (tempSelected) {
+      final tempName = phaseNames['temp_name']!;
+      final count = await getExistingReadingCount(
+        sensorName: tempName,
+        phaseName: phaseName,
+      );
+      if (count > maxCount) maxCount = count;
+    }
+
+    if (vibrationSelected) {
+      final vibrationName = phaseNames['vibration_name']!;
+      final count = await getExistingReadingCount(
+        sensorName: vibrationName,
+        phaseName: phaseName,
+      );
+      if (count > maxCount) maxCount = count;
+    }
+
+    debugPrint('📊 Max existing reading count: $maxCount');
+    return maxCount;
+  }
+
   /// Sends sensor reading to external Firebase with proper naming
   static Future<void> sendSensorReading({
     required bool soundSelected,
@@ -181,6 +257,91 @@ class ExternalFirebaseService {
       if (vibrationData.isNotEmpty) {
         final vibrationName = phaseNames['vibration_name']!;
         final path = '${vibrationName}_$phaseName/reading_$readingIndex';
+        await sendToExternalFirebase(path: path, data: vibrationData);
+      }
+    }
+  }
+
+  /// Gets the maximum existing reading count for logging across all selected sensors
+  static Future<int> getMaxExistingLogReadingCount({
+    required bool soundSelected,
+    required bool tempSelected,
+    required bool vibrationSelected,
+  }) async {
+    final phaseNames = await getPhaseNames();
+    final logPhaseName = phaseNames['logphase_name'];
+    if (logPhaseName == null || logPhaseName.isEmpty) return 0;
+
+    int maxCount = 0;
+
+    if (soundSelected) {
+      final soundName = phaseNames['sound_name']!;
+      final count = await getExistingReadingCount(
+        sensorName: soundName,
+        phaseName: logPhaseName,
+      );
+      if (count > maxCount) maxCount = count;
+    }
+
+    if (tempSelected) {
+      final tempName = phaseNames['temp_name']!;
+      final count = await getExistingReadingCount(
+        sensorName: tempName,
+        phaseName: logPhaseName,
+      );
+      if (count > maxCount) maxCount = count;
+    }
+
+    if (vibrationSelected) {
+      final vibrationName = phaseNames['vibration_name']!;
+      final count = await getExistingReadingCount(
+        sensorName: vibrationName,
+        phaseName: logPhaseName,
+      );
+      if (count > maxCount) maxCount = count;
+    }
+
+    debugPrint('📊 Max existing log reading count: $maxCount');
+    return maxCount;
+  }
+
+  /// Sends sensor reading to external Firebase for logging (uses logphase_name)
+  static Future<void> sendLogSensorReading({
+    required bool soundSelected,
+    required bool tempSelected,
+    required bool vibrationSelected,
+    required int readingIndex,
+  }) async {
+    final phaseNames = await getPhaseNames();
+    final logPhaseName = phaseNames['logphase_name'];
+    if (logPhaseName == null || logPhaseName.isEmpty) {
+      debugPrint('❌ No log phase name set');
+      return;
+    }
+
+    if (soundSelected) {
+      final soundData = await getLatestSoundData();
+      if (soundData.isNotEmpty) {
+        final soundName = phaseNames['sound_name']!;
+        final path = '${soundName}_$logPhaseName/reading_$readingIndex';
+        await sendToExternalFirebase(path: path, data: soundData);
+      }
+    }
+
+    if (tempSelected) {
+      final tempData = await getLatestTempData();
+      if (tempData.isNotEmpty) {
+        final tempName = phaseNames['temp_name']!;
+        final path = '${tempName}_$logPhaseName/reading_$readingIndex';
+        await sendToExternalFirebase(path: path, data: tempData);
+      }
+    }
+
+    if (vibrationSelected) {
+      final vibrationData = await getLatestVibrationData();
+      if (vibrationData.isNotEmpty) {
+        final vibrationName = phaseNames['vibration_name']!;
+        final path = '${vibrationName}_$logPhaseName/reading_$readingIndex';
         await sendToExternalFirebase(path: path, data: vibrationData);
       }
     }

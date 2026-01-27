@@ -5,6 +5,7 @@ import 'package:industrial_eye/core/services/arduino_connection_monitor.dart';
 import 'package:industrial_eye/core/services/notification_service.dart';
 import 'package:industrial_eye/features/home/detections/data/services/background_detection_manager.dart';
 import 'package:industrial_eye/features/home/detections/widgets/learning_dialog.dart';
+import 'package:industrial_eye/features/home/detections/widgets/logging_dialog.dart';
 import 'package:industrial_eye/features/home/detections/widgets/sound_detection_widget.dart';
 import 'package:industrial_eye/features/home/detections/widgets/temperature_detection_widget.dart';
 import 'package:industrial_eye/features/home/detections/widgets/vibration_detection_widget.dart';
@@ -185,27 +186,7 @@ class _DetectionsScreenState extends State<DetectionsScreen>
 
   void _showLearningDialog() {
     if (_connectionMonitor.hasConnectionError) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Icon(Icons.wifi_off, color: Colors.white, size: 20),
-              const SizedBox(width: 12),
-              const Text(
-                'No Arduino Connection',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
-          backgroundColor: Colors.red.shade600,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          margin: const EdgeInsets.all(16),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+      _showNoConnectionSnackBar();
       return;
     }
 
@@ -216,17 +197,187 @@ class _DetectionsScreenState extends State<DetectionsScreen>
     );
   }
 
+  void _showLoggingDialog() {
+    if (_connectionMonitor.hasConnectionError) {
+      _showNoConnectionSnackBar();
+      return;
+    }
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const LoggingDialog(),
+    );
+  }
+
+  void _showNoConnectionSnackBar() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(Icons.wifi_off, color: Colors.white, size: 20),
+            const SizedBox(width: 12),
+            const Text(
+              'No Arduino Connection',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.red.shade600,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _showDataAcquisitionOptions() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+        return Container(
+          margin: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isDarkMode ? const Color(0xFF1E293B) : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[400],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Data Acquisition',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: isDarkMode ? Colors.white : Colors.grey[900],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Choose an option',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+                ),
+              ),
+              const SizedBox(height: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildOptionCard(
+                        icon: Icons.model_training,
+                        label: 'Learning',
+                        description: 'Train ML models',
+                        color: Colors.blueAccent,
+                        onTap: () {
+                          Navigator.pop(context);
+                          _showLearningDialog();
+                        },
+                        isDarkMode: isDarkMode,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildOptionCard(
+                        icon: Icons.save_alt,
+                        label: 'Logging',
+                        description: 'Record sensor data',
+                        color: Colors.teal,
+                        onTap: () {
+                          Navigator.pop(context);
+                          _showLoggingDialog();
+                        },
+                        isDarkMode: isDarkMode,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildOptionCard({
+    required IconData icon,
+    required String label,
+    required String description,
+    required Color color,
+    required VoidCallback onTap,
+    required bool isDarkMode,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: isDarkMode ? const Color(0xFF334155) : Colors.grey[50],
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withOpacity(0.3), width: 1),
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 32),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: isDarkMode ? Colors.white : Colors.grey[900],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              description,
+              style: TextStyle(
+                fontSize: 12,
+                color: isDarkMode ? Colors.grey[400] : Colors.grey[600],
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showLearningDialog,
-        backgroundColor: Colors.blueAccent,
-        icon: const Icon(Icons.model_training, color: Colors.white),
+        onPressed: _showDataAcquisitionOptions,
+        backgroundColor: Colors.indigo,
+        icon: const Icon(Icons.data_usage, color: Colors.white),
         label: const Text(
-          'Learning',
+          'Data Acquisition',
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
       ),

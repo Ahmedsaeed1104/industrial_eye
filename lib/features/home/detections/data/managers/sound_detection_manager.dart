@@ -117,10 +117,19 @@ class SoundDetectionService {
           'audioMFCC2': (data['audioMFCC2'] ?? 0) as num,
           'audioMFCC3': (data['audioMFCC3'] ?? 0) as num,
           'audioMFCC4': (data['audioMFCC4'] ?? 0) as num,
+          'audioMFCC5': (data['audioMFCC5'] ?? 0) as num,
+          'audioMFCC6': (data['audioMFCC6'] ?? 0) as num,
+          'audioMFCC7': (data['audioMFCC7'] ?? 0) as num,
+          'audioMFCC8': (data['audioMFCC8'] ?? 0) as num,
           'audioPeak': (data['audioPeak'] ?? 0) as num,
           'audioRMS': (data['audioRMS'] ?? 0) as num,
+          'audioEnergy': (data['audioEnergy'] ?? 0) as num,
           'audioSpectralCentroid': (data['audioSpectralCentroid'] ?? 0) as num,
-          'audioZCR': (data['audioZCR'] ?? 0) as num,
+          'audioSpectralFlatness': (data['audioSpectralFlatness'] ?? 0) as num,
+          'audioSpectralBandwidth':
+              (data['audioSpectralBandwidth'] ?? 0) as num,
+          'audioSpectralRolloff': (data['audioSpectralRolloff'] ?? 0) as num,
+          'audioCrestFactor': (data['audioCrestFactor'] ?? 0) as num,
           'timestamp': (data['timestamp'] ?? DateTime.now().toString())
               .toString(),
         };
@@ -153,10 +162,18 @@ class SoundDetectionService {
         (features['audioMFCC2'] as num).toDouble(),
         (features['audioMFCC3'] as num).toDouble(),
         (features['audioMFCC4'] as num).toDouble(),
+        (features['audioMFCC5'] as num).toDouble(),
+        (features['audioMFCC6'] as num).toDouble(),
+        (features['audioMFCC7'] as num).toDouble(),
+        (features['audioMFCC8'] as num).toDouble(),
         (features['audioPeak'] as num).toDouble(),
         (features['audioRMS'] as num).toDouble(),
+        (features['audioEnergy'] as num).toDouble(),
         (features['audioSpectralCentroid'] as num).toDouble(),
-        (features['audioZCR'] as num).toDouble(),
+        (features['audioSpectralFlatness'] as num).toDouble(),
+        (features['audioSpectralBandwidth'] as num).toDouble(),
+        (features['audioSpectralRolloff'] as num).toDouble(),
+        (features['audioCrestFactor'] as num).toDouble(),
       ];
 
       if (expectedFeatureCount != inputFeatures.length) {

@@ -117,8 +117,55 @@ class SupabaseStorageService {
     }
   }
 
+  /// Deletes all cached model files for a specific bucket/sensor
+  Future<void> clearCachedFiles(String bucketName) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final files = [
+        '${bucketName}_anomaly_detector.tflite',
+        '${bucketName}_params.json',
+        '${bucketName}_training_history.png',
+        'params.json', // Also try generic names
+      ];
+
+      for (final fileName in files) {
+        final file = File('${tempDir.path}/$fileName');
+        if (await file.exists()) {
+          await file.delete();
+          debugPrint('🗑️ Deleted cached file: $fileName');
+        }
+      }
+    } catch (e) {
+      debugPrint('Error clearing cached files for $bucketName: $e');
+    }
+  }
+
+  /// Clears all cached models and params for all sensors
+  Future<void> clearAllCachedModels() async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final dir = Directory(tempDir.path);
+
+      await for (final entity in dir.list()) {
+        if (entity is File) {
+          final name = entity.path.split('/').last;
+          if (name.endsWith('.tflite') ||
+              name.endsWith('_params.json') ||
+              name.endsWith('_training_history.png')) {
+            await entity.delete();
+            debugPrint('🗑️ Deleted: $name');
+          }
+        }
+      }
+      debugPrint('✅ All cached models cleared');
+    } catch (e) {
+      debugPrint('Error clearing all cached models: $e');
+    }
+  }
+
   Future<void> refreshAllModels() async {
     debugPrint('Refreshing all models from Supabase...');
+    await clearAllCachedModels();
   }
 
   String getFileUrl({required String bucketName, required String fileName}) {
