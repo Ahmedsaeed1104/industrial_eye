@@ -248,11 +248,22 @@ class _LearningDialogState extends State<LearningDialog> {
       // Pause notifications during learning
       NotificationService.pauseNotifications();
 
+      // Get existing reading count if continuing with same phase
+      int startIndex = 0;
+      if (_phaseNameController.text == _previousPhaseName) {
+        startIndex = await ExternalFirebaseService.getMaxExistingReadingCount(
+          soundSelected: _soundSelected,
+          tempSelected: _tempSelected,
+          vibrationSelected: _vibrationSelected,
+        );
+        debugPrint('📊 Continuing from reading index: $startIndex');
+      }
+
       final maxTime = _getMaxLearningTime();
       setState(() {
         _isLearning = true;
         _remainingSeconds = maxTime * 60;
-        _readingIndex = 0;
+        _readingIndex = startIndex;
         _totalReadingsSent = 0;
       });
 
@@ -390,6 +401,19 @@ class _LearningDialogState extends State<LearningDialog> {
     }
 
     try {
+      // Clear cached models first to ensure fresh download
+      final storage = SupabaseStorageService();
+      if (_soundSelected) {
+        await storage.clearCachedFiles('sound');
+      }
+      if (_tempSelected) {
+        await storage.clearCachedFiles('temp');
+      }
+      if (_vibrationSelected) {
+        await storage.clearCachedFiles('vibration');
+      }
+      debugPrint('🗑️ Cleared cached models, downloading fresh ones...');
+
       // Reinitialize all selected sensor services to force refresh models
       final futures = <Future>[];
 

@@ -10,6 +10,28 @@ class LearningService {
     });
   }
 
+  /// Updates the log phase name in Firestore
+  static Future<void> updateLogPhaseName(String logPhaseName) async {
+    await _firestore.collection('learn_phase').doc('data').update({
+      'logphase_name': logPhaseName,
+    });
+  }
+
+  /// Updates sound time only (for logging)
+  static Future<void> updateSoundTime(int time) async {
+    await _firestore.collection('sound').doc('data').update({'time': time});
+  }
+
+  /// Updates temp time only (for logging)
+  static Future<void> updateTempTime(int time) async {
+    await _firestore.collection('temp').doc('data').update({'time': time});
+  }
+
+  /// Updates vibration time only (for logging)
+  static Future<void> updateVibrationTime(int time) async {
+    await _firestore.collection('vibration').doc('data').update({'time': time});
+  }
+
   /// Updates sound learning settings
   static Future<void> updateSoundLearning({
     required bool learn,
